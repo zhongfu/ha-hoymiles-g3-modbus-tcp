@@ -6,10 +6,12 @@ from homeassistant.const import CONF_HOST
 from hoymiles_g3_modbus_tcp import Inverter, InverterConfig
 
 from .const import (
+    CONF_ENABLE_WRITES,
     CONF_FULL_POLL_INTERVAL,
     CONF_POLL_INTERVAL,
     CONF_PORT,
     CONF_UNIT,
+    DEFAULT_ENABLE_WRITES,
     DEFAULT_FULL_POLL_INTERVAL,
     DEFAULT_POLL_INTERVAL,
     DEFAULT_PORT,
@@ -64,6 +66,9 @@ class HoymilesConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_FULL_POLL_INTERVAL,
                         default=DEFAULT_FULL_POLL_INTERVAL,
                     ): int,
+                    vol.Optional(
+                        CONF_ENABLE_WRITES, default=DEFAULT_ENABLE_WRITES
+                    ): bool,
                 }
             ),
             errors=errors,
@@ -143,6 +148,13 @@ class HoymilesOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                             data.get(CONF_FULL_POLL_INTERVAL, DEFAULT_FULL_POLL_INTERVAL),
                         ),
                     ): int,
+                    vol.Optional(
+                        CONF_ENABLE_WRITES,
+                        default=opts.get(
+                            CONF_ENABLE_WRITES,
+                            data.get(CONF_ENABLE_WRITES, DEFAULT_ENABLE_WRITES),
+                        ),
+                    ): bool,
                 }
             ),
             errors=errors,

@@ -14,6 +14,7 @@ if _LIB.is_dir():
 import unittest  # noqa: E402
 
 from hoymiles_g3_modbus_tcp.registers import REGISTERS  # noqa: E402
+from hoymiles_g3_modbus_tcp.writes import WRITABLE  # noqa: E402
 
 import mapper  # noqa: E402
 from mapper import (  # noqa: E402
@@ -164,6 +165,21 @@ class TestMapper(unittest.TestCase):
         # HA disallows EntityCategory.CONFIG on sensor entities.
         for s in self.specs:
             self.assertIn(s.entity_category, (None, "diagnostic"), s.key)
+
+    def test_control_writable_matches_library_allowlist(self):
+        controls = mapper.build_control_specs()
+        writable = {c.key for c in controls if c.writable}
+        self.assertEqual(writable, set(WRITABLE))
+        self.assertEqual(len(writable), 13)
+
+    def test_writable_number_bounds_match_library(self):
+        by_key = {c.key: c for c in mapper.build_control_specs()}
+        for key, write in WRITABLE.items():
+            if write.min_value is None:
+                continue
+            spec = by_key[key]
+            self.assertEqual(spec.min_value, write.min_value, key)
+            self.assertEqual(spec.max_value, write.max_value, key)
 
     def test_fast_keys_follows_physical_fast_coverage(self):
         """FAST_KEYS classifies by poll coverage, not semantic group."""

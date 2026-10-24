@@ -5,7 +5,8 @@
 Home Assistant integration for the **Hoymiles G3 series** hybrid inverters (e.g. HIT-G3).
 It reads inverter Modbus registers over Modbus/TCP and shows its live measurements in Home Assistant.
 
-The integration is read-only; it doesn't write to the inverter (at least for now).
+The integration is read-only by default. Writes are opt-in and experimental
+(see [Writes](#writes-experimental)).
 
 ## Supported hardware
 
@@ -53,9 +54,10 @@ Your inverter's data is organised into **four devices**:
 | **Grid Meter** | the external grid and PV meter readings (per-phase and total voltage, current, power, power factor, frequency, link status) |
 | **Inverter** | everything else: mains/AC/backup/generator/energy, status and diagnostics |
 
-Read-only settings (export limits, SOC range, EMS/SOC limits, EPS/PV island mode,
-battery type, topology, …) show up as **Configuration** controls on the **Inverter** device.
-They're read-only for now, so edits won't take effect.
+Configuration controls (export limits, SOC range, EMS/SOC limits, EPS/PV island
+mode, battery type, topology, …) show up on the **Inverter** device. Only a
+vetted subset is writable, and only when writes are enabled. Other controls
+reject edits.
 
 All known registers are exposed, though some diagnostics entities are disabled by default
 (and can be enabled).
@@ -63,6 +65,34 @@ All known registers are exposed, though some diagnostics entities are disabled b
 Energy readings are shown as daily and lifetime totals, but you can use
 [Utility Meter helpers](https://www.home-assistant.io/integrations/utility_meter/)
 if you want e.g. monthly totals.
+
+## Writes (experimental)
+
+The integration sends no writes by default. To enable writes, open
+**Settings → Devices & Services → Hoymiles G3 Modbus TCP → ⋯ → Options** and
+tick **Enable writes (experimental)**. Enabling the option does not write
+anything by itself; a write happens only when you or an automation change one
+of the writable controls.
+
+Only these battery and EMS settings can be written:
+
+- SOC limits (`max_soc`, `min_soc`, `soc_start_charge_from_grid`)
+- charge/discharge power limits (`battery_max_charge_power`,
+  `battery_max_discharge_power`, `ems_max_charge_power`,
+  `ems_max_discharge_power`)
+- low-SOC grid charge power (`low_soc_grid_charge_power`)
+- EMS mode and its SOC thresholds (`ems_mode`, `ems_self_use_soc`,
+  `ems_backup_soc`, `ems_force_charge_soc`, `ems_force_discharge_soc`)
+
+Editing any other Configuration control returns an error.
+
+Each write is checked against the register limits, sent with Modbus function
+code 16, and then read back. The control shows the value the inverter reports,
+not the value you requested. Writes are experimental and have not been tested
+on all G3 models.
+
+**Warning:** the DTS endpoint has no authentication. Anyone who can reach it
+can change these settings. Keep it on a trusted network or VLAN.
 
 ## Polling
 

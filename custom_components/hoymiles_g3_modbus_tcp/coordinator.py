@@ -59,3 +59,9 @@ class HoymilesCoordinator(DataUpdateCoordinator[dict]):
             if is_full:
                 self.full_failures = 0
             return data
+
+    async def async_write_setting(self, key, value) -> None:
+        """Write a settings register and publish the read-back to entities."""
+        await self.inverter.write(key, value)
+        self.data = self.inverter.snapshot()
+        self.async_update_listeners()

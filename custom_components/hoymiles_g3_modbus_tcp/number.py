@@ -1,12 +1,9 @@
-"""Number platform: read-only configuration registers (settings domain).
+"""Number platform: configuration registers (settings domain).
 
 Each entity is a Number under EntityCategory.CONFIG, so HA groups it in the
-Configuration section of the Inverter device. The integration is read-only, so
-any change attempt is rejected; this guard is a placeholder that can be swapped
-for a real write once the underlying library gains write support.
+Configuration section of the Inverter device. Writes are rejected unless the
+register is in the library's vetted writable set and "Enable writes" is on.
 """
-
-import logging
 
 from homeassistant.components.number import NumberEntity
 from homeassistant.const import (
@@ -15,12 +12,13 @@ from homeassistant.const import (
     UnitOfEnergy,
     UnitOfPower,
 )
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
+
+from hoymiles_g3_modbus_tcp import WritesDisabledError
 
 from .const import DOMAIN, MANUFACTURER, NAME, UNAVAILABLE_AFTER_FAILURES
 from .mapper import FAST_KEYS, build_control_specs
-
-_LOGGER = logging.getLogger(__name__)
 
 UNIT_MAP = {
     "%": PERCENTAGE,
@@ -30,7 +28,7 @@ UNIT_MAP = {
 
 
 class HoymilesConfigNumber(NumberEntity):
-    """A read-only settings register exposed as a Number control."""
+    """A settings register exposed as a Number control."""
 
     def __init__(self, coordinator, spec, device_info, entry_unique_id):
         self.coordinator = coordinator
@@ -66,13 +64,24 @@ class HoymilesConfigNumber(NumberEntity):
         self._last_available = self.available
 
     async def async_set_native_value(self, value):
-        # Read-only: the library cannot write to the inverter. Reject the change.
-        _LOGGER.warning(
-            "Rejected setting %s to %s: integration is read-only",
-            self.entity_id,
-            value,
-        )
-        self.async_write_ha_state()
+        if not self._spec.writable:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="not_writable",
+                translation_placeholders={"name": self._attr_name},
+            )
+        try:
+            await self.coordinator.async_write_setting(self._spec.key, value)
+        except WritesDisabledError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="writes_disabled"
+            ) from err
+        except Exception as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="write_failed",
+                translation_placeholders={"name": self._attr_name, "error": str(err)},
+            ) from err
 
     @property
     def available(self) -> bool:

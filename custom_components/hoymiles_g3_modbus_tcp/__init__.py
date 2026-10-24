@@ -7,11 +7,13 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from hoymiles_g3_modbus_tcp import Inverter, InverterConfig
 
 from .const import (
+    CONF_ENABLE_WRITES,
     CONF_FULL_POLL_INTERVAL,
     CONF_HOST,
     CONF_POLL_INTERVAL,
     CONF_PORT,
     CONF_UNIT,
+    DEFAULT_ENABLE_WRITES,
     DEFAULT_FULL_POLL_INTERVAL,
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
@@ -33,6 +35,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             host=_setting(entry, CONF_HOST, ""),
             port=_setting(entry, CONF_PORT, 502),
             unit=_setting(entry, CONF_UNIT, 1),
+            allow_writes=_setting(
+                entry, CONF_ENABLE_WRITES, DEFAULT_ENABLE_WRITES
+            ),
         )
     )
     try:

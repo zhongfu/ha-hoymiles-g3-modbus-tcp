@@ -9,10 +9,12 @@
           "port": "Port",
           "unit": "Modbus unit ID",
           "poll_interval": "Fast poll interval (seconds)",
-          "full_poll_interval": "Full poll interval (seconds)"
+          "full_poll_interval": "Full poll interval (seconds)",
+          "enable_writes": "Enable writes (experimental)"
         },
         "data_description": {
-          "unit": "Default unit ID is 1."
+          "unit": "Default unit ID is 1.",
+          "enable_writes": "Allow Home Assistant to change inverter settings. Writes are experimental. Only vetted battery and EMS settings can be written. Each write is read back from the device."
         }
       }
     },
@@ -30,15 +32,28 @@
           "port": "Port",
           "unit": "Modbus unit ID",
           "poll_interval": "Fast poll interval (seconds)",
-          "full_poll_interval": "Full poll interval (seconds)"
+          "full_poll_interval": "Full poll interval (seconds)",
+          "enable_writes": "Enable writes (experimental)"
         },
         "data_description": {
-          "unit": "Default unit ID is 1."
+          "unit": "Default unit ID is 1.",
+          "enable_writes": "Allow Home Assistant to change inverter settings. Writes are experimental. Only vetted battery and EMS settings can be written. Each write is read back from the device."
         }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect to the inverter. Check the host and port."
+    }
+  },
+  "exceptions": {
+    "not_writable": {
+      "message": "{name} is read-only."
+    },
+    "writes_disabled": {
+      "message": "Writes are disabled. Enable 'Enable writes' in the integration options."
+    },
+    "write_failed": {
+      "message": "Failed to write {name}: {error}"
     }
   }
 }

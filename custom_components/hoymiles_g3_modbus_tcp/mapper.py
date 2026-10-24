@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from hoymiles_g3_modbus_tcp.registers import REGISTERS
 from hoymiles_g3_modbus_tcp.groups import GROUPS
+from hoymiles_g3_modbus_tcp.writes import WRITABLE
 
 
 @dataclass(frozen=True)
@@ -26,7 +27,7 @@ class RegisterSpec:
 
 @dataclass(frozen=True)
 class ControlSpec:
-    """A read-only configuration control (number or select) for a settings register."""
+    """A configuration control (number or select) for a settings register."""
     key: str
     name: str
     kind: str  # number|select
@@ -37,6 +38,7 @@ class ControlSpec:
     max_value: float
     options: tuple[str, ...] | None  # select options (enum labels)
     enabled_default: bool
+    writable: bool = False  # in the library's vetted write allowlist
 
 
 # unit token -> (device_class token, HA unit token); string->string, HA-free
@@ -127,11 +129,10 @@ def _decimals(scale) -> int:
 
 
 def _bounds(unit: str | None) -> tuple[float, float]:
-    """Provisional number bounds for read-only settings registers.
+    """Provisional bounds for read-only settings registers.
 
-    The library catalog has no per-register min/max, so these are sensible
-    defaults. TODO: replace with authoritative bounds when the library gains
-    write support / exposes limits.
+    Vetted writable registers take their bounds from the library's
+    ``WRITABLE`` table instead; this is only a display range for the rest.
     """
     if unit == "%":
         return 0.0, 100.0
@@ -182,12 +183,13 @@ def build_register_specs(registers=REGISTERS) -> list[RegisterSpec]:
 
 
 def build_control_specs(registers=REGISTERS) -> list[ControlSpec]:
-    """Map settings-domain registers to read-only Number/Select controls."""
+    """Map settings-domain registers to Number/Select controls."""
     specs = []
     for r in registers:
         if r.domain != "settings":
             continue
         enabled = r.key not in DISABLED_KEYS
+        write = WRITABLE.get(r.key)
         if r.enum is not None:
             specs.append(
                 ControlSpec(
@@ -201,10 +203,14 @@ def build_control_specs(registers=REGISTERS) -> list[ControlSpec]:
                     max_value=0.0,
                     options=tuple(r.enum[i] for i in sorted(r.enum)),
                     enabled_default=enabled,
+                    writable=write is not None,
                 )
             )
         else:
-            lo, hi = _bounds(r.unit)
+            if write is not None:
+                lo, hi = write.min_value, write.max_value
+            else:
+                lo, hi = _bounds(r.unit)
             specs.append(
                 ControlSpec(
                     key=r.key,
@@ -217,6 +223,7 @@ def build_control_specs(registers=REGISTERS) -> list[ControlSpec]:
                     max_value=hi,
                     options=None,
                     enabled_default=enabled,
+                    writable=write is not None,
                 )
             )
     return specs
